@@ -195,10 +195,13 @@ export async function madeWorld(seed = 42) {
 }
 
 // The room service answers a socket's hello as the real room would.
-export async function serve(room, socket) {
+export async function serve(room, socket, publicVisitor = null) {
   socket.open();
   const hello = socket.sent.find((m) => m.t === 'hello');
-  const j = await room.join(hello.key, hello.code, T0, undefined, hello.crystal === true);
+  const j = await room.join(hello.key, hello.code, T0, undefined, {
+    crystal: hello.crystal === true,
+    publicVisitor
+  });
   if (j.error) {
     socket.deliver({ t: j.error, ...(j.why ? { why: j.why } : {}) });
     socket.lose(1008, j.error);

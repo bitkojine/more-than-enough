@@ -17,6 +17,9 @@ preview_urls = false
 # The pages allowed to use the service (comma-separated origins).
 ALLOWED_ORIGINS = "https://play.robertasrudys.com"
 ALLOW_LOCALHOST = "false"
+# SHA-256 of Watch's existing public crystal world, previously pinned by
+# scripts/live-playtest.mjs. No other world may admit a stranger without a link.
+PUBLIC_WORLD_HASH = "0455a2a646e48dc8d7eab711773f57529a4318f4aea14e11a8dabbb67d6be6b5"
 
 [[durable_objects.bindings]]
 name = "ROOMS"

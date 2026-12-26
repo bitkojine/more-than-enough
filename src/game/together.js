@@ -14,6 +14,7 @@
 
 import { LIMITS } from '../net/protocol.js';
 import { roomService } from '../net/config.js';
+import { publicWorld } from './public-entry.js';
 import { closeReason } from './together-rules.js';
 import { arrivalState } from './arrival.js';
 import { createRoomSession } from './room-session.js';
@@ -40,7 +41,8 @@ import {
   agreedToPolicy,
   agreeToPolicy,
   askToPlayTogether,
-  PLAYING_STORE
+  PLAYING_STORE,
+  policyUrl
 } from './identity.js';
 import { loadGame, soloWorlds, keptCopies, takeKept, visiting } from './storage.js';
 import { createActor } from './render/motion.js';
@@ -75,7 +77,11 @@ export function createTogether({
   asleep = () => false // the game is asleep until a tap (sleep.js): away, as when hidden
 }) {
   const service = roomService();
+  el.publicPrivacy.href = policyUrl();
   let room = null; // the shared world you're in (or joining)
+  let findingPublic = false;
+  let publicEntry = false;
+  let publicIssue = null;
   let back = null; // the shared world you're still in while a link takes you to another
   let code = null; // the invite you're joining with, used once
   let turnedAway = null; // why the room said your invite link no longer works
@@ -119,6 +125,8 @@ export function createTogether({
       broken: () => stop(t('together.toast.broken')),
       mismatched,
       entered() {
+        publicEntry = false;
+        publicIssue = null;
         code = null; // an invite is for getting in once
         back = null;
         remember(room);
@@ -142,6 +150,10 @@ export function createTogether({
 
   function closed(codeNum, reason) {
     const why = closeReason(codeNum, reason);
+    if (publicEntry) {
+      publicIssue = { full: 'publicFull', publicLimit: 'publicBusy' }[why] || 'publicRetry';
+      publicEntry = false;
+    }
     // The newer screen plays this world now, and comes back to it next time.
     if (why === 'elsewhere') return stop(t('together.toast.elsewhere'), false);
     if (why === 'removed') {
@@ -163,6 +175,7 @@ export function createTogether({
     if (why === 'invite')
       return refused(turnedAway ? INVITE_WHY[turnedAway]() : t('together.toast.inviteOld'));
     if (why === 'full') return refused(t('together.toast.full'));
+    if (why === 'publicLimit') return refused(t('wake.publicBusy'));
     if (!room) return;
     // Never got in (the service is down or unreachable): say so, don't loop,
     // and try again next time the game opens.
@@ -370,6 +383,26 @@ export function createTogether({
     return true;
   }
 
+  // The entry screen asks the player to Play, then discovers exactly one
+  // public room. A failed request can be retried; no new local save is made.
+  async function joinPublic() {
+    if (!visiting(game.state) || room || findingPublic) return;
+    findingPublic = true;
+    publicIssue = null;
+    const id = await publicWorld(service);
+    findingPublic = false;
+    if (room || !visiting(game.state)) return;
+    if (!id) {
+      publicIssue = 'publicRetry';
+      return;
+    }
+    publicEntry = true;
+    agreeToPolicy();
+    room = id;
+    code = null;
+    connect();
+  }
+
   // Back into the shared world you were in when the game closed.
   function resume() {
     const last = playing();
@@ -439,8 +472,12 @@ export function createTogether({
     // rather than playing on to be checked later. Old worlds play on.
     // An invite link is getting you into a world.
     get joining() {
-      return !!room && !game.state.shared;
+      return findingPublic || (!!room && !game.state.shared);
     },
+    get publicIssue() {
+      return publicIssue;
+    },
+    joinPublic,
     get paused() {
       const s = game.state;
       return !!s.shared && !!s.cultivation && !link.ready;

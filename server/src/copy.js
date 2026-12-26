@@ -41,6 +41,8 @@ export function copyEntries(entries, as, key, until) {
   const pl = entries.get('p:' + as);
   if (!meta || !pl) return null;
   const out = new Map(entries);
-  out.set('meta', { ...meta, inv: [], copy: { as, key, until } });
+  const rest = { ...meta };
+  delete rest.publicAdmissions;
+  out.set('meta', { ...rest, inv: [], copy: { as, key, until } });
   return out;
 }

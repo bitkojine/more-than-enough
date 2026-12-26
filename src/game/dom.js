@@ -10,6 +10,7 @@ export function findElements() {
   return {
     canvas: byId('game'),
     wake: byId('wake'),
+    publicPrivacy: byId('publicPrivacy'),
     verText: byId('verText'),
     perf: byId('perf'),
     performancePanel: byId('performancePanel'),

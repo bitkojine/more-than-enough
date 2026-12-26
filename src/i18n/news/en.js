@@ -1,5 +1,7 @@
 /* Historical release notes, loaded only when opening What’s new. */
 export default {
+  'news.0.212.0':
+    'Anyone can play Mica and Wiki now. Open the game and choose Play to join the shared crystal world. No invitation or account needed; existing worlds keep their progress.',
   'news.0.211.0':
     'Each company bot has a character now: an explorer, a builder and a helper. Now and then, when you’re near, one comes over to keep you company for a while before going back to its own machine.',
   'news.0.210.0':

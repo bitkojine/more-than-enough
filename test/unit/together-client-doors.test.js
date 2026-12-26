@@ -232,7 +232,7 @@ test('doors: going back in without the question says once that it accepts the po
   store.delete('mte.privacy'); // someone from before the policy
   const g = await resumeInto(w);
   assert.equal(g.toasts.filter((x) => x === t('privacy.toast')).length, 1);
-  assert.equal(store.get('mte.privacy'), '2');
+  assert.equal(store.get('mte.privacy'), '3');
   open()[0].lose(4001, 'replaced');
   const again = await resumeInto(w);
   assert.ok(!again.toasts.includes(t('privacy.toast')));

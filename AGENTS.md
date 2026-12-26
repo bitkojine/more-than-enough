@@ -117,7 +117,7 @@ kind of knowledge lives.
   (Settings → Worlds lists every world on the device). Never add a cap,
   clean-up or path that drops a solo world.
 - **Online only** (Watch, 2026-11-05, `docs/game-design.md`): new games are
-  played in the one public crystal world, by invite link. Solo worlds
+  played in the one public crystal world, open to anyone as of 2026-12-26. Other shared worlds still use invite links. Solo worlds
   already on a device stay playable but are frozen like the old economy:
   no new solo world is made (no Embark, no new-world button), and new
   features go only to the shared crystal game.

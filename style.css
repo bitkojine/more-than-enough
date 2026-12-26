@@ -1470,7 +1470,7 @@ body.placing #depthGauge { display: none; }
    and still, Wiki's Zzz over Mica's hood, the words under Mica in a pill
    ringed in Wiki's teal. The button covers the page so nothing else can be
    pressed. */
-html.asleep body > :not(#wake) { filter: grayscale(1) brightness(0.78) contrast(0.92); }
+html.asleep body > :not(#wake):not(#publicPrivacy) { filter: grayscale(1) brightness(0.78) contrast(0.92); }
 #wake {
   --mica-x: 50vw; --mica-y: 50vh;
   position: fixed; inset: 0; z-index: 2147483000; margin: 0; padding: 0; border: 0;
@@ -1493,7 +1493,22 @@ html.asleep body > :not(#wake) { filter: grayscale(1) brightness(0.78) contrast(
 #wake .wakeHeld { width: max-content; max-width: min(22rem, calc(100vw - 32px)); border-radius: var(--r-lg); }
 #wake[data-held="offline"] .wakeHeld[data-for="offline"],
 #wake[data-held="joining"] .wakeHeld[data-for="joining"],
-#wake[data-held="invite"] .wakeHeld[data-for="invite"] { display: block; }
+#wake[data-held="public"] .wakeHeld[data-for="public"],
+#wake[data-held="publicRetry"] .wakeHeld[data-for="publicRetry"],
+#wake[data-held="publicFull"] .wakeHeld[data-for="publicFull"],
+#wake[data-held="publicBusy"] .wakeHeld[data-for="publicBusy"] { display: block; }
+#wake[data-held^="public"] { cursor: pointer; }
+/* Keep the public message above its separate privacy link on short screens. */
+#wake[data-held^="public"] .wakeHeld {
+  top: clamp(8px, calc(var(--mica-y) + 34px), calc(100% - 180px - env(safe-area-inset-bottom)));
+}
+#publicPrivacy { display: none; }
+#wake:not([hidden])[data-held^="public"] + #publicPrivacy {
+  display: block; position: fixed; z-index: 2147483001; left: 50%;
+  bottom: max(20px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+  color: #fff; background: rgba(20, 24, 20, .8); padding: 8px 14px; border-radius: var(--r-pill);
+}
+
 .wakeZ { position: absolute; left: calc(var(--mica-x) + 8px); top: calc(var(--mica-y) - 70px); }
 .wakeZ i {
   position: absolute; font: 700 14px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;

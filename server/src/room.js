@@ -24,6 +24,7 @@ import {
   modsIn
 } from './stored.js';
 import * as Invites from './invites.js';
+import { admitNew } from './public-world.js';
 import { SEAT_LAYER } from '../../src/core/cultivation-seats.js';
 import { RoomPlay } from './room-play.js';
 import { RoomWatch, botMark } from './room-watch.js';
@@ -81,6 +82,7 @@ export class Room {
     // whether it was stopped. Only a new player needs one; anyone already in
     // the world comes back with their key.
     this.invites = new Map(); // see invites.js
+    this.publicAdmissions = new Map(); // temporary public-entry rate limits
     // Every world is kept, always (Watch, 2026-10-18): nothing resets a
     // world, and there is no nuke. `fmt` and `ef` say which WORLD_FORMAT and
     // ECON_FORMAT the room plays by (always the current ones, see restore);
@@ -150,6 +152,7 @@ export class Room {
       r.dirty.meta = true;
     }
     r.invites = new Map((meta.inv || []).filter(([, v]) => v && typeof v === 'object'));
+    r.publicAdmissions = new Map(meta.publicAdmissions || []);
     const { mods, moved } = modsIn(entries);
     r.mods = mods;
     for (const [k, v] of entries) if (k.startsWith('p:')) r.players.set(k.slice(2), v);
@@ -184,6 +187,7 @@ export class Room {
         last: this.last,
         dawn: this.dawn,
         inv: [...this.invites],
+        ...(this.publicAdmissions.size ? { publicAdmissions: [...this.publicAdmissions] } : {}),
         gen: this.gen,
         fmt: this.fmt,
         ef: this.ef,
@@ -303,35 +307,12 @@ export class Room {
     }
     const fresh = !pl;
     if (!pl) {
-      const inv = typeof code === 'string' ? this.invites.get(code) : undefined;
-      if (!inv || !Invites.works(inv, now)) {
-        this.audit(now, id, 'deny', { why: 'invite', code: codeTag(code) });
-        // Say why, so a friend knows whether to ask for a new link or more room on it.
-        return { error: 'invite', why: inv ? Invites.whyNot(inv, now) : undefined };
-      }
-      if (this.players.size >= LIMITS.players) {
-        this.audit(now, id, 'deny', { why: 'full' });
-        return { error: 'full' };
-      }
-      // Whoever made the link has brought in their share for today.
-      const host = this.players.get(inv.by);
-      if (host) {
-        const today = Invites.broughtToday(host, now);
-        if (!today) {
-          this.audit(now, id, 'deny', { why: 'limit', code: codeTag(code) });
-          return { error: 'invite', why: 'limit' };
-        }
-        host.brought = [...today, now];
-        this.dirty.players.add(inv.by);
-      }
-      inv.uses++;
-      this.dirty.meta = true;
+      const admission = admitNew(this, id, code, now, can?.publicVisitor);
+      if (admission.error) return admission;
       const used = new Set([...this.players.values()].map((p) => p.c));
       let c = 0;
       while (used.has(c)) c++;
-      // `via`: the link they came in with, stopped if they're taken out;
-      // `by`: who made it, taking them along if they're taken out.
-      pl = { c, st: 'offline', p: null, save: null, lostAt: 0, via: code, by: inv.by, np: 0 };
+      pl = { c, st: 'offline', p: null, save: null, lostAt: 0, ...admission, np: 0 };
       this.players.set(id, pl);
     }
     // Left before rooms noted when (v0.100.0): away since their last progress,

@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.212.0] - 2026-12-26
+
+Open the existing public crystal world. New players choose Play without an
+invite or account. Explicit retry and full states replace the invite-only
+screen. Other worlds, existing saves, character keys, capacity and
+moderation remain unchanged. The public room is discovered from its pinned
+hash, never by exposing an invite or moderator credential. New
+admissions are rate-limited per visitor; returning characters are exempt.
+
 ## [0.211.0] - 2026-11-08
 
 The company bots choose what to do (bot plan phase 4): until now each bot

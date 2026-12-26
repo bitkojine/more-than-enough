@@ -45,12 +45,10 @@ commit. When you find something new, add it.
   shelters, crystal, teleport stops) is still to come (`docs/game-design.md`,
   "Bot players and crystal shared worlds").
 - **Online only is half done.** Since 0.197.0 no new solo world is made: a
-  device with no world shows an invite-only page and joins the one public
-  crystal world through an invite link, and Embark is gone (`docs/game-design.md`,
-  "Online only"). Solo worlds already on a device still run their own code
-  path, frozen like the old economy, so two ways of playing remain until
-  nobody plays solo. Invites are the only way in, so a stranger who finds
-  the game can't play yet. One live session in the public world drifted
+  device with no world plays in the one public crystal world, and Embark is
+  gone (`docs/game-design.md`, "Online only"). From 0.212.0 newcomers select
+  Play on the welcome screen without an invite or account. Old solo worlds
+  stay playable as before. One live session in the public world drifted
   from the room for a reason not yet found.
 - **Core design questions are still open.** These include who stole the
   heart, what tending a colony actually does, how wild colonies regrow, and
@@ -101,6 +99,8 @@ There is no tutorial. Drag anywhere on the map to walk (or use WASD / the arrow 
 **Gather** to work what's around you, and use **Build** and **Upgrade** as
 they unlock. To learn what something is, press and hold on it. Mica and Wiki never capture pointer input;
 all gestures reach the world beneath them. Invite friends into a shared world with **Invite**.
+
+New players open the game and select Play; no invite or account is required.
 
 Everything else is in the **[wiki](https://play.robertasrudys.com/wiki/)**
 (`wiki/`), whose tables are read live from the game's rules. The game and the

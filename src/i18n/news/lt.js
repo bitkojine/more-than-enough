@@ -1,5 +1,7 @@
 /* Historical release notes, loaded only when opening What’s new. */
 export default {
+  'news.0.212.0':
+    'Dabar „Mica ir Wiki“ gali žaisti kiekvienas. Atidaryk žaidimą ir pasirink žaisti kartu, kad patektum į bendrą kristalų pasaulį. Nereikia kvietimo ar paskyros; esama pažanga išlieka.',
   'news.0.211.0':
     'Kiekvienas kompanijos botas dabar turi savo būdą: tyrinėtojas, statytojas ir pagalbininkas. Kartais, kai esi šalia, kuris nors ateina tau palaikyti kompanijos, o paskui grįžta prie savo mašinos.',
   'news.0.210.0':

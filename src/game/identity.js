@@ -16,7 +16,7 @@ export const PRIVACY_STORE = 'mte.privacy'; // the version of the privacy policy
 
 // The privacy policy (privacy/index.html). Playing together means agreeing
 // to it; a new version (after a change that matters) asks everyone again.
-export const POLICY_VERSION = '2';
+export const POLICY_VERSION = '3';
 export const policyUrl = () => 'privacy/#' + LANG;
 
 // The page's storage, or null where even reaching it throws (storage blocked

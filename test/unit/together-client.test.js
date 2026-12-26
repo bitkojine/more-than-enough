@@ -623,3 +623,46 @@ test('client: what the room says your buildings made while away lands in your pa
   assert.equal(game.state.inv.mycelium, before + 50);
   assert.equal(aways.length, 1);
 });
+
+test('client: public Play discovers and joins without an invite, one socket, returning key retained', async (t) => {
+  const storage = await import('../../src/game/storage.js');
+  t.after(() => storage.loadGame(false));
+  const w = await makeRoom('crystal');
+  const h = harness();
+  h.game.state = storage.loadGame(true).state;
+  const mocked = t.mock.method(globalThis, 'fetch', async (url) => {
+    assert.ok(url.endsWith('/rooms/public'));
+    return Response.json({ room: w.id, full: false });
+  });
+  const a = h.together.joinPublic();
+  const b = h.together.joinPublic();
+  await Promise.all([a, b]);
+  assert.equal(mocked.mock.callCount(), 1);
+  assert.equal(open().length, 1);
+  const player = await serve(w.r, open()[0], 'abcdef123456');
+  assert.ok(player);
+  assert.equal(h.game.state.shared, w.id);
+  assert.equal(open()[0].sent[0].code, undefined);
+  assert.equal(store.get('mte.playing'), w.id);
+  assert.equal(store.get('mte.privacy'), '3');
+  assert.equal(h.together.joining, false);
+});
+test('client: public lookup failure and full room are visible and retryable', async (t) => {
+  const storage = await import('../../src/game/storage.js');
+  t.after(() => storage.loadGame(false));
+  const w = await makeRoom('crystal');
+  const h = harness();
+  h.game.state = storage.loadGame(true).state;
+  let unavailable = true;
+  t.mock.method(globalThis, 'fetch', async () =>
+    unavailable ? new Response(null, { status: 503 }) : Response.json({ room: w.id })
+  );
+  await h.together.joinPublic();
+  assert.equal(h.together.publicIssue, 'publicRetry');
+  assert.equal(open().length, 0);
+  unavailable = false;
+  await h.together.joinPublic();
+  open()[0].lose(1008, 'full');
+  assert.equal(h.together.publicIssue, 'publicFull');
+  assert.equal(h.together.joining, false);
+});

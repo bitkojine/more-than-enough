@@ -186,15 +186,18 @@ test('switched off (browser tests), it still holds while the room is out of reac
   assert.equal(p.wake.hidden, false);
 });
 
-test('a world nobody keeps is the invite-only page, and joining while a link gets in', () => {
+test('a world nobody keeps offers Play, and holds it while joining', () => {
   const p = page();
   const sleep = createSleep({ root: p.root, wake: p.wake, doc: p.doc });
   let visit = true;
+  let plays = 0;
+  p.parts.together.joinPublic = () => plays++;
   sleep.attach({ ...p.parts, visiting: () => visit });
   p.drawn();
+  assert.equal(sleep.rest(), true, 'no local save: Play is offered');
+  assert.equal(p.wake.dataset.held, 'public');
   p.wake.fire('click');
-  assert.equal(sleep.rest(), true, 'no invite: nothing to play');
-  assert.equal(p.wake.dataset.held, 'invite');
+  assert.equal(plays, 1);
   p.parts.together.joining = true;
   assert.equal(sleep.rest(), true);
   assert.equal(p.wake.dataset.held, 'joining', 'an invite link is getting in');

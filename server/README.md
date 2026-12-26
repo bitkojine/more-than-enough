@@ -23,6 +23,18 @@ they share, such as allowed origins, the token check and capped bodies
 The wire format and every check on it are in `../src/net/protocol.js`,
 shared with the game.
 
+## Public entry (0.212.0)
+
+`GET /rooms/public` (allowed game origin only) resolves Watch's existing
+public crystal world by the SHA-256 pinned in `PUBLIC_WORLD_HASH`. It returns
+only its room id, online count and full flag; no registry, credentials or
+private rooms. The same pinned hash gates direct WebSocket admission; the
+room retains its original 100-character lifetime limit, keys, anti-cheat
+and moderation. Up to five new admissions per visitor in 24 hours;
+the short hashed visitor tag is pruned with the room alarm. Existing
+characters reconnect without counting toward the limit. Other rooms stay
+invite-only; moderator copies still accept only their own key.
+
 ## How it works
 
 1. Watch makes a world (a seed) with `POST /rooms` under the admin token.

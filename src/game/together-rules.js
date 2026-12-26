@@ -24,6 +24,7 @@ export function closeReason(code, reason) {
   if (code === 4006) return 'copyEnded';
   if (reason === 'invite') return 'invite';
   if (reason === 'full') return 'full';
+  if (reason === 'publicLimit') return 'publicLimit';
   return 'lost';
 }
 

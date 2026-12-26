@@ -14,6 +14,7 @@
  * rules of a room are in room.js; the wire format is src/net/protocol.js. */
 
 import { botsWanted, callBots } from './bots.js';
+import { publicVisitorFor, prunePublicAdmissions } from './public-world.js';
 import { DurableObject } from 'cloudflare:workers';
 import { Room, Bucket, NEAR } from './room.js';
 import {
@@ -98,7 +99,6 @@ export class Rooms extends DurableObject {
     this.buckets = new Map(); // socket -> Bucket (resets on hibernation, which is fine)
     this.registered = false; // in the Registry, as far as this copy knows
     this.prunedAt = 0; // when old log was last deleted
-    // The audit log: chunks of JSON lines, each stamped with its first event.
     // Not in the key-value storage, so loading a room never reads it.
     // `sec`: the chunk has security events (kept SECURITY_DAYS); `trimmed`:
     // the rest of it has gone.
@@ -280,7 +280,6 @@ export class Rooms extends DurableObject {
     await this.schedule();
     return null;
   }
-  // (Methods, not fields: only methods are reached through the room's stub.)
   modThaw(id, player) {
     return this.modToAll(id, (now) => this.room.thaw(player, now));
   }
@@ -447,7 +446,8 @@ export class Rooms extends DurableObject {
     const r = await this.room.join(d.key, d.code, now, away, {
       crystal: d.crystal === true,
       seats: d.seats === true,
-      shares: d.shares === true
+      shares: d.shares === true,
+      publicVisitor: await publicVisitorFor(this.room, this.env, ws)
     });
     if (r.error) {
       ws.send(JSON.stringify({ t: r.error, ...(r.why ? { why: r.why } : {}) }));
@@ -591,6 +591,7 @@ export class Rooms extends DurableObject {
       if (!att.id && now - (att.at || 0) >= HELLO_MS) ws.close(1008, 'hello first');
     }
     for (const msg of this.room.expireLost(now)) this.send(msg, null);
+    prunePublicAdmissions(this.room, now);
     await this.persist();
     if (this.room.ready) await this.flushLog(now);
     if (this.room.ready) await this.schedule();

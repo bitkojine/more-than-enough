@@ -17,8 +17,8 @@
  * sleeps.
  *
  * Held (Watch, 2026-11-05), for one of three reasons the screen says: a
- * device with no world of its own and no invite gets the invite-only page
- * ('invite'), one getting in by an invite link waits ('joining'), and a
+ * device with no world of its own gets the public Play screen, one
+ * getting into a world waits ('joining'), and a
  * crystal shared world plays only while its
  * room hears you, so with no connection the game greys the same way, says
  * it's waiting to be back online, and stays so whatever is pressed until
@@ -51,14 +51,23 @@ const MODIFIERS = new Set(['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn', 
 
 // Registered after the sound's own listener, so that runs first and wakes
 // the sound with the key. While `stopped()`, keys go no further.
-function stopKeys(stopped, rise) {
+function stopKeys(stopped, rise, publicHeld) {
   for (const type of KEY_EVENTS) {
     window.addEventListener(
       type,
       (e) => {
         if (!stopped()) return;
+        // The public screen is a real Play decision, not any stray key.
+        // i18n-ok: key names and element id
+        if (publicHeld() && (e.key === 'Tab' || e.target?.id === 'publicPrivacy')) return;
         e.stopImmediatePropagation();
-        if (type === 'keydown' && !e.repeat && !MODIFIERS.has(e.key)) rise();
+        if (
+          type === 'keydown' &&
+          !e.repeat &&
+          !MODIFIERS.has(e.key) &&
+          (!publicHeld() || e.key === 'Enter' || e.key === ' ') // i18n-ok: key names
+        )
+          rise();
       },
       { capture: true }
     );
@@ -66,11 +75,30 @@ function stopKeys(stopped, rise) {
 }
 
 // Why the world is held, or false: no connection to a crystal world's room,
-// an invite link getting in, or no world of your own and no invite.
+// entering a world, or the public Play screen before joining.
 function holdOf(game, together, visiting) {
   if (together.paused) return 'offline';
   if (!visiting(game.state)) return false;
-  return together.joining ? 'joining' : 'invite';
+  return together.joining ? 'joining' : together.publicIssue || 'public';
+}
+
+function bindWakeButton(wake, rise) {
+  // A click wakes (on a phone it's the end of a tap, which iOS Safari
+  // counts as the gesture that may start sound). The press that starts it
+  // goes no further, so it can't also walk or gather.
+  wake.addEventListener('click', (e) => {
+    e.preventDefault();
+    rise();
+  });
+  for (const type of [
+    'pointerdown',
+    'pointerup',
+    'touchstart',
+    'touchend',
+    'mousedown',
+    'contextmenu'
+  ])
+    wake.addEventListener(type, (e) => e.stopPropagation(), { passive: type.startsWith('touch') });
 }
 
 export function createSleep({ root, wake, enabled = true, doc = document }) {
@@ -79,6 +107,7 @@ export function createSleep({ root, wake, enabled = true, doc = document }) {
   let holding = false; // what the screen shows of `held`
   let shown = false; // the game is drawn, so the wake screen can show
   let micaAt = () => null; // where Mica stands on screen, in CSS pixels
+  let playPublic = () => {};
   let onSleep = null,
     onWake = null;
 
@@ -105,6 +134,11 @@ export function createSleep({ root, wake, enabled = true, doc = document }) {
   }
 
   function rise() {
+    if (holding && holding.startsWith('public')) {
+      asleep = false;
+      playPublic();
+      return;
+    }
     if (!asleep) return;
     asleep = false;
     if (holding) return; // the screen stays until the room answers
@@ -132,24 +166,13 @@ export function createSleep({ root, wake, enabled = true, doc = document }) {
     }
   }
 
-  // A click wakes (on a phone it's the end of a tap, which iOS Safari
-  // counts as the gesture that may start sound). The press that starts it
-  // goes no further, so it can't also walk or gather.
-  wake.addEventListener('click', (e) => {
-    e.preventDefault();
-    rise();
-  });
-  for (const type of [
-    'pointerdown',
-    'pointerup',
-    'touchstart',
-    'touchend',
-    'mousedown',
-    'contextmenu'
-  ])
-    wake.addEventListener(type, (e) => e.stopPropagation(), { passive: type.startsWith('touch') });
+  bindWakeButton(wake, rise);
   // Any key wakes too; asleep or held, keys do nothing else.
-  stopKeys(() => asleep || holding, rise);
+  stopKeys(
+    () => asleep || holding,
+    rise,
+    () => typeof holding === 'string' && holding.startsWith('public')
+  );
   // While the game still loads there's no wake screen yet: a press anywhere
   // wakes it, so it opens awake (the press woke the sound already).
   for (const type of ['pointerup', 'touchend', 'click'])
@@ -182,7 +205,7 @@ export function createSleep({ root, wake, enabled = true, doc = document }) {
     // you're back. The wake screen shows after the first frames, with Mica
     // where the camera put them.
     // `visiting(s)`: a world nobody keeps (storage.js), drawn behind the
-    // invite-only page, or behind "Joining…" while an invite link gets in.
+    // public Play screen, or behind "Joining…" while a connection gets in.
     attach(parts) {
       const { game, cam, input, wiki, loop, together } = parts;
       const { visiting = () => false, frame = requestAnimationFrame } = parts;
@@ -196,6 +219,7 @@ export function createSleep({ root, wake, enabled = true, doc = document }) {
         wiki.sleeping = true;
       };
       held = () => holdOf(game, together, visiting);
+      playPublic = () => together.joinPublic();
       onWake = () => {
         wiki.sleeping = false;
         loop.resume();

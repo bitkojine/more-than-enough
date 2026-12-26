@@ -16,6 +16,7 @@ import {
 import { adminPage } from './admin.js';
 import { vaultName } from './vault.js';
 import { admin } from './admin-routes.js';
+import { findPublicWorld } from './public-world.js';
 import {
   SECURITY_HEADERS,
   allowedOrigin,
@@ -109,6 +110,20 @@ export async function route(request, env) {
             ? await vault.me(ask.key, ask.me)
             : await vault.push(ask);
     return respond(out, out.error ? 409 : 200, okOrigin);
+  }
+
+  // Only the pinned public world is discoverable without an invite.
+  if (url.pathname === '/rooms/public' && request.method === 'GET') {
+    const registry = env.REGISTRY.get(env.REGISTRY.idFromName('*'));
+    const id = await findPublicWorld(await registry.list(), env.PUBLIC_WORLD_HASH);
+    const brief = id && (await env.ROOMS.get(env.ROOMS.idFromName(id)).summary());
+    return brief?.id === id && brief.eco === 'crystal' && !brief.smk
+      ? respond(
+          { room: id, online: brief.online, full: brief.players >= LIMITS.players },
+          200,
+          okOrigin
+        )
+      : respond({ error: 'unavailable' }, 503, okOrigin);
   }
 
   // Whether a shared world still exists (a game that couldn't get in asks,

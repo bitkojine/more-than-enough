@@ -10,7 +10,7 @@ function freshWorld() {
   return createState(randomSeed(), { cultivation: true });
 }
 // Online only (Watch, 2026-11-05): no new world of your own is made any
-// more. A device with none gets one to draw behind the invite-only page
+// more. A device with none gets one to draw behind the public Play screen
 // (sleep.js) that is never saved: a visit. `visits` is off for browser tests,
 // which play a fresh world of their own unless they open the game with ?visit.
 // Always the same world, so the message log and earnings the page keeps per

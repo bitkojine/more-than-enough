@@ -32,7 +32,7 @@
 
 <article id="en" lang="en">
 <h1>Privacy policy</h1>
-<p class="meta">Mica and Wiki · version 1 · 14 October 2026 · your world on other devices added 26 October 2026</p>
+<p class="meta">Mica and Wiki · version 3 · 26 December 2026</p>
 
 <h2>In short</h2>
 <p>Playing alone, nothing about you leaves your device (unless you choose to play your world on another device too: then the world itself is kept on our server). Playing together with others is optional; if you do, the shared world's server keeps what you do in that world, under a random id, to run the world, stop cheating and make the game better. We never ask for or keep your name, email or any account, and there is no chat.</p>
@@ -45,14 +45,14 @@
 <p>Only if you choose to play your world on another device too (Settings, Another device) is it kept on our server as well: your world's save, under a random secret key made on your device and shared only through the code you show your other device. The server stores a hash of the key, never the key. If you also play in a shared world, the secret that is your character there and the worlds it plays in are kept too, sealed so they can't be read without your key, so your other device plays as the same character. Nothing else about you is kept. It keeps the world for as long as the game runs, so a device that forgot it can get it back; ask us to delete it.</p>
 
 <h2>Playing together</h2>
-<p>A shared world runs on our server (a Cloudflare Worker). Joining or making one means you accept this policy; if you don't, you can still play alone. The server keeps:</p>
+<p>A shared world runs on our server (a Cloudflare Worker). Joining means you accept this policy. The public world is open to new players; previously saved solo worlds remain playable. The server keeps:</p>
 <ul>
   <li><b>The world:</b> its map seed and every change anyone makes to it, and who owns each building.</li>
   <li><b>Your player:</b> a random secret key made on your device, from which the server derives an id that is different in every world. The id is how you appear to the server; other players see a nature name picked from it (like Moss or Fern), never anything about you.</li>
   <li><b>Your progress in that world</b> and where you last stood, so you can come back.</li>
   <li><b>A play log</b> of what you do there: when you come and go, where you are about every 15 seconds while you move and how far you walked, what you dig and build, how your progress grows, which invite link you came in with, and anything the anti-cheat refuses or that breaks the server's limits.</li>
 </ul>
-<p>Your IP address is used for a moment by our hosting to limit how many worlds one person can make an hour and how many connections they can hold; it is not stored in the world or the log.</p>
+<p>Your IP address is used to limit connections. The public world also keeps a short hashed visitor tag temporarily to limit new characters; it is pruned after the 24-hour admission window by the room's regular cleanup. The raw address is not stored in the world or play log.</p>
 
 <h2>Why</h2>
 <ul>
@@ -93,7 +93,7 @@
 
 <article id="lt" lang="lt">
 <h1>Privatumo politika</h1>
-<p class="meta">„Mica ir Wiki“ · 1 versija · 2026 m. spalio 14 d. · pasaulis kituose įrenginiuose pridėtas 2026 m. spalio 26 d.</p>
+<p class="meta">„Mica ir Wiki“ · 3 versija · 2026 m. gruodžio 26 d.</p>
 
 <h2>Trumpai</h2>
 <p>Žaidžiant vienam, jokie duomenys apie tave neišeina iš tavo įrenginio (nebent pats nusprendi žaisti savo pasaulį ir kitame įrenginyje: tada pats pasaulis saugomas ir mūsų serveryje). Žaisti kartu su kitais nėra privaloma; jei žaidi, bendro pasaulio serveris saugo, ką tame pasaulyje darai, su atsitiktiniu identifikatoriumi, kad pasaulis veiktų, būtų sustabdytas sukčiavimas ir žaidimas taptų geresnis. Mes niekada neprašome ir nesaugome tavo vardo, el. pašto ar paskyros, o pokalbių žaidime nėra.</p>
@@ -106,14 +106,14 @@
 <p>Tik jei pats nusprendi žaisti savo pasaulį ir kitame įrenginyje (Nustatymai, Kitas įrenginys), jis saugomas ir mūsų serveryje: tavo pasaulio išsaugojimas su atsitiktiniu slaptu raktu, sukurtu tavo įrenginyje ir perduodamu tik per kodą, kurį parodai kitam savo įrenginiui. Serveris saugo rakto maišos reikšmę, niekada ne patį raktą. Jei žaidi ir bendrame pasaulyje, saugoma ir paslaptis, kuri yra tavo veikėjas ten, bei pasauliai, kuriuose jis žaidžia, užrakinti taip, kad be tavo rakto jų perskaityti negalima, kad kitas įrenginys žaistų tuo pačiu veikėju. Nieko kito apie tave nesaugoma. Pasaulį jis saugo tol, kol veikia žaidimas, kad jį pamiršęs įrenginys galėtų jį susigrąžinti; paprašyk mūsų, jei nori jį ištrinti.</p>
 
 <h2>Žaidžiant kartu</h2>
-<p>Bendras pasaulis veikia mūsų serveryje („Cloudflare Worker“). Prisijungdamas prie jo ar jį kurdamas sutinki su šia politika; jei nesutinki, vis tiek gali žaisti vienas. Serveris saugo:</p>
+<p>Bendras pasaulis veikia mūsų serveryje („Cloudflare Worker“). Prisijungdamas prie jo sutinki su šia politika. Viešasis pasaulis atviras naujiems žaidėjams; anksčiau išsaugotuose asmeniniuose pasauliuose galima žaisti kaip anksčiau. Serveris saugo:</p>
 <ul>
   <li><b>Pasaulį:</b> jo žemėlapio sėklą, kiekvieną bet kieno atliktą pakeitimą ir kam priklauso kiekvienas pastatas.</li>
   <li><b>Tavo žaidėją:</b> atsitiktinį slaptą raktą, sukurtą tavo įrenginyje, iš kurio serveris gauna identifikatorių, kiekviename pasaulyje vis kitokį. Pagal jį tave mato serveris; kiti žaidėjai mato iš jo parinktą gamtos vardą (pvz., Samana ar Papartis), bet nieko apie tave.</li>
   <li><b>Tavo pažangą tame pasaulyje</b> ir kur paskutinį kartą stovėjai, kad galėtum sugrįžti.</li>
   <li><b>Žaidimo žurnalą</b> apie tai, ką ten darai: kada ateini ir išeini, kur esi maždaug kas 15 sekundžių, kai judi, ir kiek nuėjai, ką kasi ir statai, kaip auga tavo pažanga, su kuria pakvietimo nuoroda atėjai, ir ką atmetė apsauga nuo sukčiavimo arba kas pažeidė serverio ribas.</li>
 </ul>
-<p>Tavo IP adresą mūsų prieglobos paslauga trumpam naudoja, kad apribotų, kiek pasaulių vienas žmogus gali sukurti per valandą ir kiek ryšių laikyti; jis nesaugomas nei pasaulyje, nei žurnale.</p>
+<p>Tavo IP adresas naudojamas ryšiams riboti. Viešajame pasaulyje taip pat laikinai saugomas trumpas maišos identifikatorius, skirtas naujų veikėjų skaičiui riboti; jis pašalinamas pasibaigus 24 valandų laikotarpiui per įprastą pasaulio valymą. Pats IP adresas nesaugomas nei pasaulyje, nei žaidimo žurnale.</p>
 
 <h2>Kodėl</h2>
 <ul>
