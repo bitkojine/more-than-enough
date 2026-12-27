@@ -129,7 +129,7 @@ export function createFrameLoop({
         context: context(z)
       });
     simulationMs = 0;
-    quality.frame(intervalMs);
+    if (playing) quality.frame(intervalMs);
     perf.tick(dt);
     problems.faults.frameDone();
   }
@@ -151,10 +151,35 @@ export function createFrameLoop({
     };
   }
 
+  let stillKey = null,
+    stillDecoded = 0;
+  const stillSnapshot = (readyDecoded) =>
+    `${cam.width}x${cam.height}@${cam.dpr}:${cam.zoom}:${cam.x}:${cam.y}:${game.state.player.z}:${paused()}:${readyDecoded}:${look.rigSettled ? 1 : 0}`;
+
   function frame(now, stamp = now) {
     try {
       simulate(now);
-      if (pacer.due(stamp)) draw(stamp);
+      if (document.hidden) {
+        stillKey = null;
+        stillDecoded = 0;
+        last = 0;
+      } else if (asleep() && !descent.active && !replaying) {
+        const readyDecoded = look.decoding ? stillDecoded : look.decoded || 0;
+        const key = stillSnapshot(readyDecoded);
+        if (stillKey !== key || shownState !== game.state) {
+          draw(stamp);
+          stillKey = key;
+          stillDecoded = readyDecoded;
+        }
+      } else {
+        if (stillKey !== null) {
+          stillKey = null;
+          stillDecoded = 0;
+          last = 0;
+          pacer.reset();
+        }
+        if (pacer.due(stamp)) draw(stamp);
+      }
     } catch (err) {
       // Skip the rest of this frame and go on; only frames that keep failing
       // stop the game, with the crash screen and the report.
@@ -168,6 +193,8 @@ export function createFrameLoop({
     // The page was hidden or shown: the clock starts again from here.
     resume() {
       lastSimulationNow = 0;
+      stillKey = null;
+      stillDecoded = 0;
     },
     // Where your sign stood in the last frame drawn (for taps on it), or null.
     get signRect() {

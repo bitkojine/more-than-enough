@@ -35,7 +35,7 @@ export function refuseFraming(win = window) {
 // viewer, and it draws every player. Until it settles nobody is drawn but
 // their shadow (render/sprites.js), and if it fails that stays so. Clipping is illegal: a local or
 // ?clips build throws when Mica's parts cross.
-export async function loadLook(packUrl, page = location) {
+export async function loadLook(packUrl, page = location, { deferRig = false } = {}) {
   const look = createLook();
   try {
     look.use(await loadDefaultPack(packUrl));
@@ -43,20 +43,40 @@ export async function loadLook(packUrl, page = location) {
     window.MTE_CRASH(err.message);
     throw err;
   }
-  warmPictures();
-  const checkClips = LOCAL.includes(page.hostname) || new URLSearchParams(page.search).has('clips');
-  look.rigReady = lazy('./render/rigged-character.js')
-    .then(({ createRiggedCharacter }) => {
-      look.rig = createRiggedCharacter({ checkClips });
-      return look.rig;
-    })
-    .catch((error) => {
-      look.rigError = String(error);
-      return null;
-    })
-    .finally(() => {
-      look.rigSettled = true;
-    });
+  const params = new URLSearchParams(page.search);
+  const checkClips = LOCAL.includes(page.hostname) || params.has('clips');
+  const defer = deferRig && !params.has('autoplay');
+  let rigPromise = null,
+    warmed = false,
+    onRigReady = null;
+  look.onRigReady = (fn) => {
+    onRigReady = fn;
+  };
+  look.ensureRig = () => {
+    if (!warmed) {
+      warmed = true;
+      warmPictures();
+    }
+    if (!rigPromise) {
+      rigPromise = lazy('./render/rigged-character.js')
+        .then(({ createRiggedCharacter }) => {
+          look.rig = createRiggedCharacter({ checkClips });
+          return look.rig;
+        })
+        .catch((error) => {
+          look.rigError = String(error);
+          return null;
+        })
+        .finally(() => {
+          look.rigSettled = true;
+          if (onRigReady) onRigReady();
+        });
+      look.rigReady = rigPromise;
+    }
+    return rigPromise;
+  };
+  if (defer) look.rigReady = null;
+  else look.ensureRig();
   return look;
 }
 

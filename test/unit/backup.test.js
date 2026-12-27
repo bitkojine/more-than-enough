@@ -64,8 +64,13 @@ test('backup: the invite links are left out, and the room is left as it was', as
   assert.deepEqual(entriesOf(text).get('meta').inv, [], 'no links in the file');
   assert.equal(JSON.stringify([...r.entries()]), before);
   assert.ok(r.invites.size > 0, 'the real links still work');
-  const stranger = await Room.restore(r.id, entriesOf(text), T0).join(P.randomHex(32), code, T0);
-  assert.equal(stranger.error, 'invite', 'a code from before lets nobody into a restored world');
+  const restored = Room.restore(r.id, entriesOf(text), T0);
+  const openJoin = await restored.join(P.randomHex(32), code, T0);
+  assert.ok(openJoin.id, 'real shared worlds admit players without stored invites');
+  assert.equal(restored.players.get(openJoin.id).via, undefined);
+  restored.smoke = true;
+  const smokeStranger = await restored.join(P.randomHex(32), code, T0);
+  assert.equal(smokeStranger.error, 'invite', 'a stripped code lets nobody into a smoke room');
 });
 
 test('backup: anything else is not a backup', () => {

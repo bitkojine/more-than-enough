@@ -104,17 +104,18 @@ test('client: opening the game through a link and saying no goes back into your 
   assert.equal(open()[0].room, a.id);
 });
 
-test('client: opening the game through a dead link goes back into your shared world', async () => {
+test('client: opening the game through a dead smoke-room link goes back into your shared world, and #join=<room> works without a code', async () => {
   const a = await makeRoom(),
     b = await makeRoom();
   // You were in world a (so it knows you).
   const keyHolder = harness();
-  location.hash = '#join=' + a.id + '.' + a.code;
+  location.hash = '#join=' + a.id;
   keyHolder.together.joinFromLink();
   await tick();
   await serve(a.r, open()[0]);
   sockets.length = 0;
   store.set('mte.playing', a.id);
+  b.r.smoke = true;
   b.r.message([...b.r.players.keys()][0], JSON.stringify({ t: 'revoke', code: b.code }), T0);
   location.hash = '#join=' + b.id + '.' + b.code;
   const { together, toasts, game } = harness();

@@ -48,12 +48,13 @@ function inviteFailure(room, id, inv, code, now) {
   return { error: 'invite', why: inv ? Invites.whyNot(inv, now) : undefined };
 }
 
-// The trusted Worker supplies publicVisitor only for the pinned world.
-// A supplied invite still follows the original invite route and attribution.
-export function admitNew(room, id, code, now, publicVisitor) {
-  const direct = code === undefined && publicVisitor && eligible(room);
+// Any real shared world (!copy, !smoke) admits new players without an invite or
+// daily admission limit. Smoke rooms keep invite gating, moderator copies stay
+// restricted in Room.join, and capacity (LIMITS.players) is always enforced.
+export function admitNew(room, id, code, now) {
   const inv = typeof code === 'string' ? room.invites.get(code) : undefined;
-  if (!direct) {
+  const hasLiveInvite = !!(inv && Invites.works(inv, now));
+  if (room.smoke && !hasLiveInvite) {
     const error = inviteFailure(room, id, inv, code, now);
     if (error) return error;
   }
@@ -61,21 +62,7 @@ export function admitNew(room, id, code, now, publicVisitor) {
     room.audit(now, id, 'deny', { why: 'full' });
     return { error: 'full' };
   }
-  const host = inv ? room.players.get(inv.by) : null;
-  const today = host ? Invites.broughtToday(host, now) : null;
-  if (today === null && host) {
-    room.audit(now, id, 'deny', { why: 'limit', code: codeTag(code) });
-    return { error: 'invite', why: 'limit' };
-  }
-  if (publicVisitor && !admitPublic(room, publicVisitor, now)) {
-    room.audit(now, id, 'deny', { why: 'publicLimit' });
-    return { error: 'publicLimit' };
-  }
-  if (direct) return {};
-  if (host) {
-    host.brought = [...today, now];
-    room.dirty.players.add(inv.by);
-  }
+  if (!hasLiveInvite) return {};
   inv.uses++;
   room.dirty.meta = true;
   return { via: code, by: inv.by };

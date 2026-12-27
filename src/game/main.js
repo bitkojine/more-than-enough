@@ -6,7 +6,7 @@ import { copy } from './copy.js';
 import { VERSION } from '../version.js';
 import { findElements } from './dom.js';
 import { createCamera } from './camera.js';
-import { createWaking } from './sleep.js';
+import { createWaking, isTestAutomation } from './sleep.js';
 import { createEffects } from './effects.js';
 import { createHudLayout } from './hud-layout.js';
 import { createFullscreen } from './fullscreen.js';
@@ -104,7 +104,7 @@ const { audio, sleep } = createWaking(el, savedView);
 // URL carries this module's ?v= cache-busting hash.
 const packUrl = new URL('../../packs/default/pack.json', import.meta.url);
 packUrl.search = new URL(import.meta.url).search;
-const look = await loadLook(packUrl.href);
+const look = await loadLook(packUrl.href, location, { deferRig: sleep.asleep });
 
 // The developer viewer boots before loading or connecting any player world.
 if (new URLSearchParams(location.search).has('autoplay')) {
@@ -186,7 +186,7 @@ const problems = createProblems({
     })
 });
 onCharging(() => quality.retry());
-const loaded = loadGame(!navigator.webdriver || location.search.includes('visit'));
+const loaded = loadGame(!isTestAutomation() || location.search.includes('visit'));
 
 let simulation = null,
   simulationClock = null;
@@ -584,7 +584,7 @@ news.play();
 if (game.state.seen) game.catchUp((Date.now() - game.state.seen) / 1000);
 showAuto();
 loop.start();
-sleep.attach({ game, cam, input, wiki, loop, together, visiting });
+sleep.attach({ game, cam, input, wiki, loop, together, visiting, look });
 
 createTooltips({
   canvas: el.canvas,

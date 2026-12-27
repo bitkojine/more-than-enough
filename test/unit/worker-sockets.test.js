@@ -116,8 +116,11 @@ test('worker hello: a refused hello is told why, then closed', async () => {
   const bad = await join(g, 'nope');
   assert.deepEqual(bad.sent, [{ t: 'bad' }]);
   assert.deepEqual(bad.closed, { code: 1008, reason: 'bad' });
+  const openPlayer = await join(g, P.randomHex(32));
+  assert.equal(openPlayer.got('welcome').length, 1, 'real rooms admit without an invite');
+  g.r.smoke = true;
   const stranger1 = await join(g, P.randomHex(32));
-  assert.deepEqual(stranger1.sent, [{ t: 'invite' }], 'no link: no why');
+  assert.deepEqual(stranger1.sent, [{ t: 'invite' }], 'smoke room without link: no why');
   assert.equal(stranger1.closed?.reason, 'invite');
   g.r.invites.set('A'.repeat(22), { by: 'x', made: 0, until: 1, uses: 0, max: 3 });
   const late = await join(g, P.randomHex(32), 'A'.repeat(22));

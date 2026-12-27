@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.213.0] - 2026-12-27
+
+Remove invite requirements so anyone can join any non-copy, non-smoke shared
+world without an invite code or daily admission limit (preserving room capacity,
+moderator copies, smoke-room isolation, and legacy bot/client invite codes).
+Hide the player-facing Invite HUD button and Invite links settings row, and
+accept `#join=<room>` links without an invite code. Allow browser pinch-zoom in
+the viewport meta tag for accessibility and skip redundant 30 FPS canvas redraws
+while asleep on an unchanged still frame.
+
 ## [0.212.0] - 2026-12-26
 
 Open the existing public crystal world. New players choose Play without an

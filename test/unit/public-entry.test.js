@@ -37,26 +37,15 @@ const cap = async (r, hash) => ({
   publicVisitor: await publicVisitorFor(r, { PUBLIC_WORLD_HASH: hash }, ws)
 });
 
-test('direct admissions only match the pinned public crystal world; invites, old rooms and copies stay private', async () => {
+test('any real shared world admits players without an invite; smoke rooms and copies stay gated', async () => {
   const a = await make(),
     b = await make(),
     old = await make('old');
   assert.equal(await findPublicWorld([b.id, a.id], a.hash), a.id);
   assert.equal(await findPublicWorld([b.id], a.hash), null);
   const key = P.randomHex(32);
-  assert.equal(
-    (await b.r.join(key, undefined, NOW, undefined, await cap(b.r, a.hash))).error,
-    'invite'
-  );
-  assert.equal(
-    (await old.r.join(key, undefined, NOW, undefined, await cap(old.r, old.hash))).error,
-    'invite'
-  );
-  assert.equal(
-    (await a.r.join(key, undefined, NOW)).error,
-    'invite',
-    'client cannot declare public access'
-  );
+  assert.ok((await b.r.join(key, undefined, NOW)).id, 'other crystal worlds admit directly');
+  assert.ok((await old.r.join(key, undefined, NOW)).id, 'old shared worlds admit directly');
   const entered = await a.r.join(key, undefined, NOW, undefined, await cap(a.r, a.hash));
   assert.ok(entered.welcome);
   assert.equal(a.r.players.get(entered.id).via, undefined);
@@ -78,19 +67,15 @@ test('direct admissions only match the pinned public crystal world; invites, old
   );
 });
 
-test('public new character budget survives restore, exempts a known key, prunes expired tags, and never exceeds capacity', async () => {
+test('open shared worlds allow more than the old daily limit and still enforce capacity', async () => {
   const a = await make(),
     grant = await cap(a.r, a.hash),
     first = P.randomHex(32);
-  for (let i = 0; i < PUBLIC_DAILY_LIMIT; i++)
+  for (let i = 0; i < PUBLIC_DAILY_LIMIT + 2; i++)
     assert.ok(
       (await a.r.join(i === 0 ? first : P.randomHex(32), undefined, NOW, undefined, grant)).id
     );
   const r = Room.restore(a.id, a.r.entries(), NOW);
-  assert.equal(
-    (await r.join(P.randomHex(32), undefined, NOW, undefined, grant)).error,
-    'publicLimit'
-  );
   assert.ok((await r.join(first, undefined, NOW, undefined, grant)).id);
   prunePublicAdmissions(r, NOW + 86400000);
   assert.equal(r.publicAdmissions.size, 0);

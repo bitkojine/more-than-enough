@@ -1,7 +1,9 @@
 /* Actual gesture-based API checks; emulated viewport sizes and orientations
  * do not claim hardware Safari coverage. WebKit/fallbacks have unit coverage. */
 export async function checkFullscreen({ evalJS, waitFor, ok, eq, cdp, session, tap, rect, shot }) {
-  await evalJS('window.requestAnimationFrame=()=>0;new Promise(r=>setTimeout(r,100))');
+  await evalJS(
+    'window.__raf=window.requestAnimationFrame.bind(window);window.requestAnimationFrame=()=>0;new Promise(r=>setTimeout(r,100))'
+  );
   ok(await evalJS('!!document.fullscreenEnabled'), 'browser host permits actual fullscreen');
   const saved = await evalJS('JSON.stringify(MTE_GAME.core.serialize(MTE_GAME.getState()))');
   await evalJS('document.getElementById("btnSettings").click()');
@@ -106,7 +108,9 @@ export async function checkFullscreen({ evalJS, waitFor, ok, eq, cdp, session, t
       { width, height, deviceScaleFactor: 1, mobile: true },
       session
     );
-    await evalJS('document.getElementById("btnFullscreen").scrollIntoView({block:"center"})');
+    await evalJS(
+      'document.getElementById("btnFullscreen").scrollIntoView({block:"center"});new Promise(r=>window.__raf(()=>window.__raf(r)))'
+    );
     const help = await rect('#btnFullscreen');
     await tap(help.x, help.y);
     // A tap is handled a frame or more later on a loaded machine, and help
@@ -132,7 +136,7 @@ export async function checkFullscreen({ evalJS, waitFor, ok, eq, cdp, session, t
     );
   }
   await evalJS(
-    'if(window.fullscreenEnabledDescriptor)Object.defineProperty(document,"fullscreenEnabled",window.fullscreenEnabledDescriptor);else delete document.fullscreenEnabled;delete window.fullscreenEnabledDescriptor;MTE_GAME.fullscreen.sync()'
+    'if(window.fullscreenEnabledDescriptor)Object.defineProperty(document,"fullscreenEnabled",window.fullscreenEnabledDescriptor);else delete document.fullscreenEnabled;delete window.fullscreenEnabledDescriptor;delete window.__raf;MTE_GAME.fullscreen.sync()'
   );
   ok(
     (await evalJS('JSON.stringify(MTE_GAME.core.serialize(MTE_GAME.getState()))')) === saved,

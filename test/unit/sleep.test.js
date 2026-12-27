@@ -37,7 +37,7 @@ function target() {
 }
 
 globalThis.window ||= target();
-const { createSleep } = await import('../../src/game/sleep.js');
+const { createSleep, isTestAutomation } = await import('../../src/game/sleep.js');
 
 function page() {
   const classes = new Set();
@@ -206,4 +206,57 @@ test('a world nobody keeps offers Play, and holds it while joining', () => {
   p.parts.together.joining = false;
   assert.equal(sleep.rest(), false, 'in: play, the tap before counted');
   assert.equal(p.wake.hidden, true);
+});
+
+test('isTestAutomation scopes webdriver bypass to local hosts, #join=, or stored key', () => {
+  const win = ({
+    webdriver = true,
+    hostname = 'play.robertasrudys.com',
+    hash = '',
+    key = null
+  }) => ({
+    navigator: { webdriver },
+    location: { hostname, hash },
+    localStorage: { getItem: (k) => (k === 'mte.key' ? key : null) }
+  });
+  assert.equal(isTestAutomation(win({ webdriver: false, hostname: 'localhost' })), false);
+  assert.equal(isTestAutomation(win({ hostname: 'localhost' })), true);
+  assert.equal(isTestAutomation(win({ hostname: '127.0.0.1' })), true);
+  assert.equal(isTestAutomation(win({ hash: '#join=abc' })), true);
+  assert.equal(isTestAutomation(win({ key: 'saved-player-key' })), true);
+  assert.equal(isTestAutomation(win({})), false);
+});
+
+test('sleep.attach defers look.ensureRig until wake or playPublic', () => {
+  const p = page();
+  let ensures = 0;
+  let onReady = null;
+  const look = {
+    ensureRig: () => ensures++,
+    onRigReady: (fn) => {
+      onReady = fn;
+    }
+  };
+  const sleep = createSleep({ root: p.root, wake: p.wake, doc: p.doc });
+  sleep.attach({ ...p.parts, look });
+  p.drawn();
+  assert.equal(ensures, 0, 'asleep load does not trigger ensureRig');
+  onReady();
+  assert.equal(p.parts.loop.resumed, 1, 'rig completion resumes loop');
+  p.wake.fire('click');
+  assert.equal(ensures, 1, 'waking triggers ensureRig');
+
+  const q = page();
+  let pubEnsures = 0;
+  let plays = 0;
+  q.parts.together.joinPublic = () => plays++;
+  const pubLook = { ensureRig: () => pubEnsures++ };
+  const pubSleep = createSleep({ root: q.root, wake: q.wake, doc: q.doc });
+  pubSleep.attach({ ...q.parts, look: pubLook, visiting: () => true });
+  q.drawn();
+  assert.equal(pubSleep.rest(), true, 'no local save: Play is offered');
+  assert.equal(pubEnsures, 0, 'public Play screen does not trigger ensureRig');
+  q.wake.fire('click');
+  assert.equal(pubEnsures, 1, 'clicking Play triggers ensureRig');
+  assert.equal(plays, 1);
 });

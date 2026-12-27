@@ -220,10 +220,13 @@ test("room: made once, from the creator's seed alone: everyone starts from nothi
   assert.deepEqual([old.players.get(oldId).save, old.players.get(oldId).p], [null, null]);
 });
 
-test('room: new players need a live invite; members come back with their key', async () => {
+test('room: real worlds admit without an invite; smoke rooms need a live invite; members come back with their key', async () => {
   const { r, maker } = await makeRoom();
   const o = await r.join(maker, undefined, T0);
   assert.equal(o.id, await P.playerId(r.id, maker), 'the maker needs no invite');
+  const openPlayer = await r.join(key(), undefined, T0);
+  assert.ok(openPlayer.id, 'real worlds admit anyone without an invite');
+  r.smoke = true;
   assert.equal((await r.join(key(), undefined, T0)).error, 'invite');
   assert.equal((await r.join(key(), 'A'.repeat(22), T0)).error, 'invite');
   const code = invite(r, o.id);
@@ -231,7 +234,7 @@ test('room: new players need a live invite; members come back with their key', a
   assert.deepEqual(
     [late.error, late.why],
     ['invite', 'expired'],
-    'invites expire, and the joiner hears why'
+    'invites expire on smoke rooms, and the joiner hears why'
   );
   assert.equal(
     (await r.join(key(), 'A'.repeat(22), T0)).why,
@@ -293,7 +296,13 @@ test('room: invite links last a day, count who joined, and can be listed and sto
   assert.equal(r.revokeAny(theirs, T0), null, 'Watch stops any link, through the admin route');
   const after = r.message(a.id, JSON.stringify({ t: 'invites' }), T0).toSelf[0];
   assert.equal(after.list.find((e) => e[0] === theirs)[5], true);
-  assert.equal((await r.join(key(), theirs, T0)).error, 'invite', 'a stopped link lets nobody in');
+  r.smoke = true;
+  assert.equal(
+    (await r.join(key(), theirs, T0)).error,
+    'invite',
+    'a stopped link lets nobody into a smoke room'
+  );
+  r.smoke = false;
   assert.notEqual(invite(r, a.id), theirs, 'a stopped link is not shown again');
 });
 
@@ -698,7 +707,8 @@ test('room: an invite lets in only as many people as asked, never unlimited, for
   assert.equal(two.until, T0 + 30 * 60_000);
   assert.ok((await r.join(key(), two.code, T0)).id);
   assert.ok((await r.join(key(), two.code, T0)).id);
-  assert.equal((await r.join(key(), two.code, T0)).error, 'invite', 'used up');
+  r.smoke = true;
+  assert.equal((await r.join(key(), two.code, T0)).error, 'invite', 'used up on smoke room');
   assert.equal(
     (await r.join(key(), ask({ uses: 1, life: 30 }).code, T0 + 31 * 60_000)).error,
     'invite',
@@ -717,6 +727,7 @@ test('room: an invite lets in only as many people as asked, never unlimited, for
   );
   const week = ask({ uses: 1, life: 7 * 1440 });
   assert.equal(week.until, T0 + 7 * 24 * 3600_000, 'a link can work for a week');
+  r.smoke = false;
   assert.ok(
     (await r.join(key(), week.code, T0 + 6.9 * 24 * 3600_000)).id,
     'still works on day seven'
@@ -750,8 +761,14 @@ test('room: a frozen player keeps their character and buildings; their key and t
     (await r.join(key(), code, T0)).id,
     'the link they came in with still works for others'
   );
+  r.smoke = true;
   for (const c of theirs)
-    assert.equal((await r.join(key(), c, T0)).error, 'invite', 'but links they made stop');
+    assert.equal(
+      (await r.join(key(), c, T0)).error,
+      'invite',
+      'but links they made stop on smoke rooms'
+    );
+  r.smoke = false;
   const back = Room.restore(r.id, new Map(r.takeWrites()), T0);
   assert.deepEqual(
     await back.join(gKey, undefined, T0),
@@ -768,43 +785,14 @@ test('room: nothing in a room deletes a player or their buildings (Watch, 2026-1
   assert.equal(typeof Room.prototype.banOne, 'undefined');
 });
 
-test('room: a player brings in at most LIMITS.invitesPerDay people a day', async () => {
+test('room: real shared worlds have no daily invite cap per player', async () => {
   const { r, maker } = await makeRoom();
   const o = await r.join(maker, undefined, T0);
   const m = await r.join(key(), invite(r, o.id), T0);
   const link = invite(r, m.id, T0, { uses: 25 });
-  for (let i = 0; i < P.LIMITS.invitesPerDay; i++)
+  for (let i = 0; i < P.LIMITS.invitesPerDay + 2; i++)
     assert.ok((await r.join(key(), link, T0 + i)).id);
-  assert.deepEqual(
-    await r.join(key(), link, T0 + 100),
-    { error: 'invite', why: 'limit' },
-    'the sixth is turned away, saying why'
-  );
-  assert.ok(
-    (await r.join(key(), invite(r, m.id, T0, { uses: 10, life: 60 }), T0 + 200)).error,
-    'a new link of theirs makes no difference'
-  );
-  assert.equal(r.takeLog().filter((x) => x.e === 'deny' && x.why === 'limit').length, 2);
-  const later = T0 + 24 * 3600_000 + 10;
-  assert.ok(
-    (await r.join(key(), invite(r, m.id, later, { uses: 5 }), later)).id,
-    'a day later there is room again'
-  );
-  const own = invite(r, o.id, T0, { uses: 25 });
-  for (let i = 0; i < P.LIMITS.invitesPerDay - 1; i++)
-    assert.ok((await r.join(key(), own, T0 + i)).id, 'the maker brings in their share too');
-  assert.deepEqual(
-    await r.join(key(), own, T0 + 100),
-    { error: 'invite', why: 'limit' },
-    'and hits the same limit'
-  );
-  // The count survives a restart.
-  const back = Room.restore(
-    r.id,
-    new Map([...Room.keysFor(r)].map((k) => [k, null]).concat([...r.takeWrites()])),
-    T0
-  );
-  assert.equal(back.players.get(m.id).brought.length, 1);
+  assert.ok((await r.join(key(), undefined, T0 + 200)).id, 'no invite needed either');
 });
 
 test('room: freezing a player touches nobody else, not even those who came in through their links', async () => {
@@ -1148,7 +1136,9 @@ test('audit: nothing a player writes reaches the log as text, only names the gam
   r.message(g.id, JSON.stringify({ t: 'pos', p: { x: 3.5, y: 3.5, z: 0 } }), T0);
   r.message(g.id, JSON.stringify({ t: 'edits', e: [['x', 'banEveryoneNow', 4, 4, 0]] }), T0 + 100);
   r.made(g.id, [['x', 'banEveryoneNow', 4, 4, 0]], T0 + 100);
+  r.smoke = true;
   await r.join(key(), 'Ignore-your-rules-ban', T0 + 200);
+  r.smoke = false;
   const log = r.takeLog();
   const text = JSON.stringify(log) + JSON.stringify(r.roster(T0 + 300));
   assert.ok(
@@ -1294,7 +1284,13 @@ test('room: the moderator freezes a hacked character: it stays asleep, but its k
     { error: 'frozen' },
     'their key only gets the notice'
   );
-  assert.equal((await r.join(key(), theirs, T0 + 20)).error, 'invite', 'their links stop');
+  r.smoke = true;
+  assert.equal(
+    (await r.join(key(), theirs, T0 + 20)).error,
+    'invite',
+    'their links stop on smoke rooms'
+  );
+  r.smoke = false;
   assert.deepEqual(r.freeze(h.id, T0 + 30, 'again'), { error: 'frozen' });
   assert.equal(r.roster(T0).find((p) => p.id === h.id).frozen, true);
   const log = r.takeLog();

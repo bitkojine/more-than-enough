@@ -99,6 +99,8 @@ export function svgSize(markup) {
 // is ready; until then nothing is drawn), and the rest in spare moments
 // after boot (warmPictures).
 const waiting = [];
+let decoded = 0,
+  pending = 0;
 // Whether a picture can be drawn now. A picture made elsewhere (a test, a
 // crop) without `want` is an image already.
 const ready = (pic) => !pic.want || pic.want();
@@ -119,12 +121,16 @@ function lazyPicture(size, url, tile, pixelated) {
     want() {
       if (state === 'cold') {
         state = 'loading';
+        pending++;
         loadImage(url).then(
           (loaded) => {
+            pending--;
             img = loaded;
             state = 'ready';
+            decoded++;
           },
           (err) => {
+            pending--;
             state = 'broken';
             if (typeof globalThis.MTE_FAULT === 'function') globalThis.MTE_FAULT(err, 'picture'); // i18n-ok: developer diagnostic location
           }
@@ -242,6 +248,12 @@ export function createLook() {
     lightingWork,
     // Bumped on every change, so anything that caches pictures can tell.
     version: 0,
+    get decoded() {
+      return decoded;
+    },
+    get decoding() {
+      return pending > 0;
+    },
 
     use(loadedPack) {
       pack = loadedPack;

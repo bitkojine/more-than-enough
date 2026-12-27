@@ -317,10 +317,12 @@ test('worker moderator: an invite link from the moderator lets someone in, and i
   assert.equal(back.room.invites.get(made.code).by, 'mod', 'kept, made by the moderator');
   const joined = await back.room.join('cd'.repeat(32), made.code, Date.now());
   assert.ok(joined.id, 'it lets someone in');
+  assert.equal(back.room.players.get(joined.id).via, made.code, 'attribution preserved');
+  back.room.smoke = true;
   assert.equal(
     (await back.room.join('ef'.repeat(32), made.code, Date.now())).error,
     'invite',
-    'once'
+    'smoke rooms still enforce single-use invites'
   );
 });
 

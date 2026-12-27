@@ -58,7 +58,7 @@ const INVITE_WHY = Object.freeze({
   limit: () => t('together.toast.inviteLimit', { n: LIMITS.invitesPerDay })
 });
 
-const JOIN_RE = /^([A-Za-z0-9_-]{22})\.([A-Za-z0-9_-]{22})$/;
+const JOIN_RE = /^([A-Za-z0-9_-]{22})(?:\.([A-Za-z0-9_-]{22}))?$/;
 
 const seconds = () => performance.now() / 1000;
 
@@ -83,7 +83,7 @@ export function createTogether({
   let publicEntry = false;
   let publicIssue = null;
   let back = null; // the shared world you're still in while a link takes you to another
-  let code = null; // the invite you're joining with, used once
+  let code = null; // optional legacy invite code
   let turnedAway = null; // why the room said your invite link no longer works
   // Whether this player's time away makes anything (freeze season defaults it
   // off). Their own Settings choice, told to the room on every join (hello),
@@ -97,7 +97,7 @@ export function createTogether({
     copy: (text) => navigator.clipboard.writeText(text),
     page: location,
     room: () => room,
-    shown: () => !!service && !!game.state.shared,
+    shown: () => false,
     toast: (text) => hud.toast(text)
   });
   // Being in the room, the page aside (room-session.js): what the bots play through too.
@@ -379,7 +379,7 @@ export function createTogether({
       hud.toast(t('together.toast.unavailable'));
       return false;
     }
-    join(m[1], m[2], atStart ? playing() : null);
+    join(m[1], m[2] || null, atStart ? playing() : null);
     return true;
   }
 

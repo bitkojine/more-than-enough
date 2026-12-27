@@ -12,10 +12,10 @@
  * 2. The game's ~70 modules are bundled and minified (esbuild) into one
  *    file in place of src/game/main.js: one request, and about half the bytes,
  *    since the source is mostly comments. A source map is alongside for DevTools.
- * 3. The page names the pack up front (<link rel="preload">), so it downloads
- *    with the code instead of after it.
- * 4. The stylesheet is minified (esbuild): it is mostly comments too. Old
- *    browsers are the target, so nothing is rewritten into newer CSS.
+ * 3. The stylesheet is minified (esbuild) and inlined into index.html to avoid
+ *    render-blocking CSS, and the page names the pack up front
+ *    (<link rel="preload">) so it downloads with the code instead of after it.
+ *    Old browsers are the target, so nothing is rewritten into newer CSS.
  * 5. One language at a time. The bundles hold no dictionary: each gets
  *    src/i18n/dictionaries.js swapped for one that reads the dictionary
  *    src/game/start.js (the page's first script) fetched for the player's
@@ -214,21 +214,8 @@ for (const file of [
 ])
   await esbuild.build({ ...options, entryPoints: [file], outfile: file, plugins: [oneLanguage] });
 
-/* 3. The pack and the game are named up front, so they download with the
- *    first script (start.js) instead of after it. */
-const page = path.join(OUT, 'index.html');
-const html = fs.readFileSync(page, 'utf8');
-if (!html.includes('</head>')) throw new Error('no </head> in index.html');
-fs.writeFileSync(
-  page,
-  html.replace(
-    '</head>',
-    '<link rel="modulepreload" href="src/game/main.js" />\n' +
-      '<link rel="preload" href="packs/default/pack.json" as="fetch" crossorigin />\n</head>'
-  )
-);
-
 /* 4. Minify the stylesheet. */
+let styleCss = '';
 for (const name of ['style.css', 'autoplay-lab.css']) {
   const sheet = path.join(OUT, name);
   const css = await esbuild.transform(fs.readFileSync(sheet, 'utf8'), {
@@ -238,7 +225,27 @@ for (const name of ['style.css', 'autoplay-lab.css']) {
     target: ['safari12', 'chrome70', 'firefox68']
   });
   fs.writeFileSync(sheet, css.code);
+  if (name === 'style.css') styleCss = css.code;
 }
+
+/* 3. Inline style.css to avoid render-blocking CSS, and name the pack and
+ *    game up front so they download with start.js instead of after it. */
+const page = path.join(OUT, 'index.html');
+const html = fs.readFileSync(page, 'utf8');
+if (!html.includes('</head>')) throw new Error('no </head> in index.html');
+const styleLink = '<link rel="stylesheet" href="style.css" />';
+if (!html.includes(styleLink)) throw new Error('no style.css link in index.html');
+if (styleCss.includes('</style')) throw new Error('style.css contains </style');
+fs.writeFileSync(
+  page,
+  html
+    .replace(styleLink, () => `<style>${styleCss}</style>`)
+    .replace(
+      '</head>',
+      '<link rel="modulepreload" href="src/game/main.js" />\n' +
+        '<link rel="preload" href="packs/default/pack.json" as="fetch" crossorigin />\n</head>'
+    )
+);
 
 console.log(
   `Inlined the default pack's pictures; bundled the game (${Math.round(fs.statSync(game('main.js')).size / 1024)} KB)`

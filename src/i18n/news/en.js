@@ -1,5 +1,7 @@
 /* Historical release notes, loaded only when opening What’s new. */
 export default {
+  'news.0.213.0':
+    'Invites are no longer needed to join any shared world: open the game or follow a world link and play right away. Also allows zooming in the browser and stops redrawing the still sleeping canvas to save battery and load faster.',
   'news.0.212.0':
     'Anyone can play Mica and Wiki now. Open the game and choose Play to join the shared crystal world. No invitation or account needed; existing worlds keep their progress.',
   'news.0.211.0':

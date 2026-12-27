@@ -131,7 +131,7 @@ export function createGame({ state, store, copy = null }) {
       const shared = !!game.state.shared;
       const { el, together } = p;
       p.showAuto();
-      el.invitesBtn.hidden = !shared;
+      el.invitesBtn.hidden = true;
       el.playersBtn.hidden = !shared;
       el.worldsBtn.hidden = !shared && !together.available && store.soloCount() < 2;
       el.worldNow.textContent = together.worldName;

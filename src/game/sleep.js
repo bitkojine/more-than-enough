@@ -29,6 +29,20 @@
 import { createAudio } from './audio.js';
 
 const KEY_EVENTS = ['keydown', 'keyup', 'keypress'];
+const LOCAL_HOSTS = ['localhost', '127.0.0.1'];
+
+// Automated browser tests run without the sleep screen on local hosts, when
+// joining a room directly (#join=), or when resuming a known test character.
+export function isTestAutomation(win = window) {
+  if (!win?.navigator?.webdriver) return false;
+  const loc = win.location || {};
+  if (LOCAL_HOSTS.includes(loc.hostname) || String(loc.hash || '').includes('join=')) return true;
+  try {
+    return !!win.localStorage?.getItem('mte.key');
+  } catch {
+    return false;
+  }
+}
 
 // The sound and the sleep, made before the pictures load: iOS Safari wakes
 // sound only inside a tap, so a tap while the game loads would otherwise be
@@ -42,7 +56,7 @@ export function createWaking(el, savedView, win = window) {
   const sleep = createSleep({
     root: win.document.documentElement,
     wake: el.wake,
-    enabled: !win.navigator.webdriver || new URLSearchParams(win.location.search).has('sleep')
+    enabled: !isTestAutomation(win) || new URLSearchParams(win.location.search).has('sleep')
   });
   return { audio, sleep };
 }
@@ -99,6 +113,15 @@ function bindWakeButton(wake, rise) {
     'contextmenu'
   ])
     wake.addEventListener(type, (e) => e.stopPropagation(), { passive: type.startsWith('touch') });
+}
+
+// While the game still loads there's no wake screen yet: a press anywhere
+// wakes it, so it opens awake (the press woke the sound already).
+function bindLoadingListeners(doc, { wakeEarly, hide, resize }) {
+  for (const type of ['pointerup', 'touchend', 'click'])
+    window.addEventListener(type, wakeEarly, { capture: true, passive: true });
+  doc.addEventListener('visibilitychange', hide);
+  window.addEventListener('resize', resize);
 }
 
 export function createSleep({ root, wake, enabled = true, doc = document }) {
@@ -173,21 +196,10 @@ export function createSleep({ root, wake, enabled = true, doc = document }) {
     rise,
     () => typeof holding === 'string' && holding.startsWith('public')
   );
-  // While the game still loads there's no wake screen yet: a press anywhere
-  // wakes it, so it opens awake (the press woke the sound already).
-  for (const type of ['pointerup', 'touchend', 'click'])
-    window.addEventListener(
-      type,
-      () => {
-        if (!shown) rise();
-      },
-      { capture: true, passive: true }
-    );
-  doc.addEventListener('visibilitychange', () => {
-    if (doc.hidden) sleep();
-  });
-  window.addEventListener('resize', () => {
-    if (asleep) place();
+  bindLoadingListeners(doc, {
+    wakeEarly: () => !shown && rise(),
+    hide: () => doc.hidden && sleep(),
+    resize: () => asleep && place()
   });
 
   return {
@@ -207,8 +219,12 @@ export function createSleep({ root, wake, enabled = true, doc = document }) {
     // `visiting(s)`: a world nobody keeps (storage.js), drawn behind the
     // public Play screen, or behind "Joining…" while a connection gets in.
     attach(parts) {
-      const { game, cam, input, wiki, loop, together } = parts;
+      const { game, cam, input, wiki, loop, together, look } = parts;
       const { visiting = () => false, frame = requestAnimationFrame } = parts;
+      const wakeLook = () => {
+        if (look?.ensureRig) look.ensureRig();
+      };
+      look?.onRigReady?.(() => loop.resume());
       micaAt = () => {
         const p = game.state.player;
         return cam.project(p.x, p.y, p.z);
@@ -219,13 +235,18 @@ export function createSleep({ root, wake, enabled = true, doc = document }) {
         wiki.sleeping = true;
       };
       held = () => holdOf(game, together, visiting);
-      playPublic = () => together.joinPublic();
+      playPublic = () => {
+        wakeLook();
+        together.joinPublic();
+      };
       onWake = () => {
+        wakeLook();
         wiki.sleeping = false;
         loop.resume();
         together.away(false);
       };
       wiki.sleeping = asleep;
+      if (!asleep && !held()) wakeLook();
       frame(() =>
         frame(() => {
           shown = true;
