@@ -676,8 +676,7 @@ export default {
     'A browser game: Mica and Wiki, a mycelium sprite, carry a stolen heart home through forest, stone and the dark below.',
   'game.shortTitle': 'Mica & Wiki',
   'wake.joining': 'Joining the world…',
-  'wake.public':
-    'Play together. By playing you accept the privacy policy. Under 14? Ask a parent or guardian first.',
+  'wake.public': 'Play together. By playing you accept the privacy policy.',
   'wake.publicRetry': 'Could not connect. {phone:Tap|laptop:Click} to try again.',
   'wake.publicFull': 'The shared world is full. {phone:Tap|laptop:Click} to try again.',
   'wake.publicBusy': 'Too many new players from this connection today. Try again tomorrow.',

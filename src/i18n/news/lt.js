@@ -1,5 +1,6 @@
 /* Historical release notes, loaded only when opening What’s new. */
 export default {
+  'news.0.213.1': 'Pašalintas amžiaus pranešimas iš pradžios ekrano ir privatumo politikos.',
   'news.0.213.0':
     'Norint prisijungti prie bet kurio bendro pasaulio, kvietimai nebereikalingi: atidaryk žaidimą arba pasaulio nuorodą ir žaisk iš karto. Taip pat galima priartinti vaizdą ir nebeperpiešiamas nejudantis miegantis ekranas, todėl taupoma baterija ir greičiau įkeliama.',
   'news.0.212.0':

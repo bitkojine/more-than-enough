@@ -680,8 +680,7 @@ export default {
   'game.title': 'Mica ir Wiki',
   'game.shortTitle': 'Mica ir Wiki',
   'wake.joining': 'Jungiamasi prie pasaulio…',
-  'wake.public':
-    'Žaisti kartu. Žaisdamas sutinki su privatumo politika. Tau mažiau nei 14 metų? Pirmiausia paklausk tėvų ar globėjų.',
+  'wake.public': 'Žaisti kartu. Žaisdamas sutinki su privatumo politika.',
   'wake.publicRetry': 'Nepavyko prisijungti. {phone:Paliesk|laptop:Spustelėk} ir bandyk dar kartą.',
   'wake.publicFull':
     'Bendras pasaulis pilnas. {phone:Paliesk|laptop:Spustelėk} ir bandyk dar kartą.',

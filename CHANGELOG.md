@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.213.1] - 2027-01-01
+
+Remove the under-14 parental notice from the start screen and the Children /
+Vaikai section from the privacy policy.
+
 ## [0.213.0] - 2026-12-27
 
 Remove invite requirements so anyone can join any non-copy, non-smoke shared

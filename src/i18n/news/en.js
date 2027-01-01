@@ -1,5 +1,6 @@
 /* Historical release notes, loaded only when opening What’s new. */
 export default {
+  'news.0.213.1': 'Removed the age notice from the start screen and privacy policy.',
   'news.0.213.0':
     'Invites are no longer needed to join any shared world: open the game or follow a world link and play right away. Also allows zooming in the browser and stops redrawing the still sleeping canvas to save battery and load faster.',
   'news.0.212.0':
